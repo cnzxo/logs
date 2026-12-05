@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: aiaq_pg
+    environment:
+      POSTGRES_USER: aiaq
+      POSTGRES_PASSWORD: aiaq123
+      POSTGRES_DB: aiaq_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    shm_size: 1gb
+    command: >
+      -c shared_buffers=512MB
+      -c effective_cache_size=2GB
+      -c maintenance_work_mem=256MB
+      -c max_connections=50
+
+  api:
+    build: ./backend
+    container_name: aiaq_api
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://aiaq:aiaq123@db:5432/aiaq_db
+    depends_on:
+      - db
+    restart: unless-stopped
+    volumes:
+      - ./data:/app/data:ro
+
+  # 前端开发模式（可选），生产构建后由 nginx 或 api 直接托管静态文件
+  # frontend:
+  #   build: ./frontend
+  #   container_name: aiaq_frontend
+  #   ports:
+  #     - "5173:5173"
+  #   depends_on:
+  #     - api
+
+volumes:
+  pgdata:
